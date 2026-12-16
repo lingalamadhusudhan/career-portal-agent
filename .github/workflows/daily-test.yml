@@ -1,8 +1,8 @@
-name: Daily Career Portal QA
+name: Daily Career Portal Testing
 
 on:
   schedule:
-    - cron: '30 3 * * *'
+    - cron: "30 3 * * *"
   workflow_dispatch:
   push:
     branches:
@@ -11,34 +11,149 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: career-portal-daily-report
+  cancel-in-progress: false
+
 jobs:
-  daily-qa:
+  daily-testing:
+    name: Career Portal Automated Testing
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
     env:
-      PORTAL_URL: ${{ vars.PORTAL_URL }}
-      JOB_BOARD_URL: ${{ vars.JOB_BOARD_URL }}
+      PORTAL_URL: ${{ vars.PORTAL_URL || 'https://www.cloudflare.com/careers/' }}
+      JOB_BOARD_URL: ${{ vars.JOB_BOARD_URL || 'https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs' }}
+      TZ: Asia/Kolkata
+      PYTHONUNBUFFERED: "1"
 
     steps:
-      - name: Checkout repository
+      - name: Checkout GitHub Repository
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
-      - name: Set up Python
+      - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: agent/requirements.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r agent/requirements.txt
 
-      - name: Run career portal tests & generate JSON reports
-        run: python agent/test_agent.py
+      - name: Install Playwright Chromium
+        run: |
+          python -m playwright install --with-deps chromium
 
-      - name: Commit and push updated JSON reports
+      - name: Validate Python Source Code
+        run: |
+          python -m py_compile \
+            agent/config.py \
+            agent/test_agent.py \
+            agent/validate_report.py
+
+      - name: Prepare JSON Report Directory
+        run: |
+          mkdir -p docs/reports
+          if [ ! -s docs/schedule_report.json ]; then
+            echo '[]' > docs/schedule_report.json
+          fi
+
+      - name: Execute Career Portal Tests
+        id: portal_tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python agent/test_agent.py 2>&1 | tee agent-test.log
+
+      - name: Validate Generated JSON Reports
+        id: report_validation
+        run: |
+          python agent/validate_report.py
+          python -m json.tool docs/schedule_report.json > /dev/null
+
+      - name: Upload Testing Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: career-portal-report-${{ github.run_id }}
+          path: |
+            docs/schedule_report.json
+            docs/reports/*.json
+            agent-test.log
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Commit Daily JSON Reports
+        if: steps.report_validation.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/schedule_report.json docs/reports/
-          git diff --cached --quiet || git commit -m "chore(qa): update daily report $(date -u +%Y-%m-%d)"
-          git push
+          if git diff --cached --quiet; then
+            echo "No report changes detected"
+          else
+            git commit -m "Daily career portal report $(date +%F)"
+            git push origin HEAD:main
+          fi
+
+      - name: Generate Workflow Summary
+        if: steps.report_validation.outcome == 'success'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          history = json.loads(Path("docs/schedule_report.json").read_text())
+          report = next(
+              item for item in history
+              if item.get("portal_url") == os.environ["PORTAL_URL"]
+              and item.get("job_board_url") == os.environ["JOB_BOARD_URL"]
+          )
+
+          fields = [
+              ("Date", "date"),
+              ("Total Tests", "total_tests"),
+              ("Passed", "passed"),
+              ("Failed", "failed"),
+              ("Total Jobs", "total_jobs"),
+              ("New Jobs", "new_jobs_count"),
+              ("Removed Jobs", "removed_jobs_count"),
+              ("Response Time (seconds)", "response_time_seconds"),
+              ("Final Status", "status"),
+          ]
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Career Portal Daily Test Report\n\n")
+              summary.write("| Metric | Result |\n")
+              summary.write("|---|---|\n")
+              for label, key in fields:
+                  value = report.get(key)
+                  if value is None:
+                      value = "Unavailable"
+                  summary.write(f"| {label} | {value} |\n")
+          PY
+
+      - name: Check Final Test Status
+        if: always()
+        env:
+          TEST_OUTCOME: ${{ steps.portal_tests.outcome }}
+          VALIDATION_OUTCOME: ${{ steps.report_validation.outcome }}
+        run: |
+          if [ "$VALIDATION_OUTCOME" != "success" ]; then
+            echo "JSON report validation failed"
+            exit 1
+          fi
+          if [ "$TEST_OUTCOME" != "success" ]; then
+            echo "Career portal tests failed"
+            echo "Check the uploaded JSON report and logs"
+            exit 1
+          fi
+          echo "Career portal tests passed successfully"
