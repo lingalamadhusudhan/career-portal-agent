@@ -1,10 +1,55 @@
-cat > .gitignore <<'EOF'
+# Python virtual environments
 .venv/
+venv/
+env/
+
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+
+# macOS files
 .DS_Store
+.AppleDouble
+.LSOverride
+
+# Environment variables and secrets
 .env
-*.tmp
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Testing files
+.pytest_cache/
+.coverage
+htmlcov/
 test-results/
 playwright-report/
-EOF
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak
+
+# Editor settings
+.vscode/
+.idea/
+
+# Xcode user settings
+xcuserdata/
+*.xcuserstate
+
+# Node dependencies
+node_modules/
+
+# Build files
+build/
+dist/
+*.egg-info/
