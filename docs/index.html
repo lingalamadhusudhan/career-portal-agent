@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Career Portal Testing Agent</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/dashboard.js" defer></script>
+
+</head>
+
+<body>
+
+    <header class="header">
+
+        <div class="brand">
+
+            <div class="logo">CP</div>
+
+            <div>
+                <h1>Career Portal Agent</h1>
+                <p>Cloudflare Career Portal Monitoring</p>
+            </div>
+
+        </div>
+
+        <div id="liveStatus" class="live-status"
+             role="status">
+            Loading reports...
+        </div>
+
+    </header>
+
+    <nav class="navigation">
+
+        <a href="#overview">Overview</a>
+        <a href="#performance">Performance</a>
+        <a href="#history">Daily Reports</a>
+        <a href="#tests">Test Cases</a>
+        <a href="#jobs">Job Listings</a>
+
+    </nav>
+
+    <main class="container">
+
+        <section id="overview">
+
+            <h2>Testing Overview</h2>
+
+            <p id="lastUpdated">
+                Waiting for report data...
+            </p>
+
+            <div class="toolbar">
+
+                <label for="dateFilter">
+                    Report Date
+                </label>
+
+                <input type="date" id="dateFilter">
+
+                <button id="latestButton">
+                    Latest Report
+                </button>
+
+                <button id="refreshButton">
+                    Refresh
+                </button>
+
+                <a class="button"
+                   href="schedule_report.json"
+                   download>
+                    Download All JSON
+                </a>
+
+                <button id="downloadDaily">
+                    Download Daily JSON
+                </button>
+
+            </div>
+
+            <div class="cards">
+
+                <article class="card">
+                    <h3>Total Jobs</h3>
+                    <strong id="totalJobs">—</strong>
+                </article>
+
+                <article class="card">
+                    <h3>New Jobs</h3>
+                    <strong id="newJobs"
+                            class="pass">—</strong>
+                </article>
+
+                <article class="card">
+                    <h3>Removed Jobs</h3>
+                    <strong id="removedJobs"
+                            class="fail">—</strong>
+                </article>
+
+                <article class="card">
+                    <h3>Total Tests</h3>
+                    <strong id="totalTests">—</strong>
+                </article>
+
+                <article class="card">
+                    <h3>Passed Tests</h3>
+                    <strong id="passedTests"
+                            class="pass">—</strong>
+                </article>
+
+                <article class="card">
+                    <h3>Failed Tests</h3>
+                    <strong id="failedTests"
+                            class="fail">—</strong>
+                </article>
+
+                <article class="card">
+                    <h3>Response Time</h3>
+                    <strong id="responseTime">—</strong>
+                </article>
+
+                <article class="card">
+                    <h3>Portal Status</h3>
+                    <strong id="portalStatus">—</strong>
+                </article>
+
+            </div>
+
+            <p id="comparisonStatus"></p>
+
+        </section>
+
+        <section id="performance" class="panel">
+
+            <h2>Website Response Time</h2>
+
+            <p>Daily response time in seconds</p>
+
+            <canvas id="responseChart"
+                    width="1000"
+                    height="300"
+                    role="img"
+                    aria-label="Daily website response time chart">
+            </canvas>
+
+            <h2>Job Availability Trend</h2>
+
+            <canvas id="jobsChart"
+                    width="1000"
+                    height="300"
+                    role="img"
+                    aria-label="Daily job availability chart">
+            </canvas>
+
+        </section>
+
+        <section id="history" class="panel">
+
+            <h2>Date-wise Testing History</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Total Jobs</th>
+                            <th>New Jobs</th>
+                            <th>Removed Jobs</th>
+                            <th>Passed</th>
+                            <th>Failed</th>
+                            <th>Response</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyTable"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <section id="tests" class="panel">
+
+            <h2>Individual Test Results</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Test ID</th>
+                            <th>Test Name</th>
+                            <th>Status</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="testTable"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <section id="jobs" class="panel">
+
+            <h2>Career Portal Job Listings</h2>
+
+            <div class="toolbar">
+
+                <input type="search"
+                       id="jobSearch"
+                       placeholder="Search job title or location"
+                       aria-label="Search jobs">
+
+                <select id="jobFilter"
+                        aria-label="Filter job listings">
+
+                    <option value="all">All Jobs</option>
+
+                    <option value="new">New Jobs</option>
+
+                    <option value="removed">
+                        Removed Jobs
+                    </option>
+
+                </select>
+
+            </div>
+
+            <p id="jobCount"></p>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Job ID</th>
+                            <th>Job Title</th>
+                            <th>Location</th>
+                            <th>Updated At</th>
+                            <th>Job Link</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="jobsTable"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+
+        <p>Career Portal Automated Testing Agent</p>
+
+        <p>
+            Python | Playwright | JSON | GitHub Actions |
+            Docker | Jenkins | CI/CD
+        </p>
+
+        <p>Independent QA monitoring project</p>
+
+    </footer>
+
+</body>
+
+</html>
+
