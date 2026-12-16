@@ -1,0 +1,156 @@
+name: Deploy Career Portal Dashboard
+
+on:
+
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/deploy-pages.yml"
+
+  workflow_run:
+    workflows:
+      - Daily Career Portal Testing
+    types:
+      - completed
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: career-portal-pages
+  cancel-in-progress: false
+
+jobs:
+
+  build:
+
+    name: Build Dashboard
+
+    if: github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+
+      # Stage 1: Checkout latest reports
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+
+      # Stage 2: Setup Python
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+
+      # Stage 3: Validate Dashboard Files
+
+      - name: Validate Dashboard Files
+        run: |
+          test -s docs/index.html
+          test -s docs/css/style.css
+          test -s docs/js/dashboard.js
+          test -s docs/schedule_report.json
+
+          echo "Dashboard files verified"
+
+
+      # Stage 4: Validate JSON Reports
+
+      - name: Validate JSON Reports
+        run: |
+          python -m json.tool \
+            docs/schedule_report.json > /dev/null
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          history = json.loads(
+              Path("docs/schedule_report.json")
+              .read_text(encoding="utf-8")
+          )
+
+          if not isinstance(history, list):
+              raise ValueError(
+                  "Report history must be a JSON array"
+              )
+
+          for path in Path("docs/reports").glob("*.json"):
+              json.loads(
+                  path.read_text(encoding="utf-8")
+              )
+
+          print("JSON reports validated")
+          PY
+
+
+      # Stage 5: Configure GitHub Pages
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+
+      # Stage 6: Upload Dashboard
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+
+  deploy:
+
+    name: Deploy Live Dashboard
+
+    needs: build
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+
+      # Stage 7: Deploy Website
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+
+      # Stage 8: Deployment Summary
+
+      - name: Generate Deployment Summary
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          echo "## Career Portal Dashboard" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Deployment completed successfully." \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Dashboard: $PAGE_URL" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "JSON: ${PAGE_URL%/}/schedule_report.json" \
+            >> "$GITHUB_STEP_SUMMARY"
