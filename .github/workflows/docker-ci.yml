@@ -51,7 +51,6 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-
       # =====================================
       # Step 2: Verify project files
       # =====================================
@@ -75,7 +74,6 @@ jobs:
             echo "[PASS] $file"
           done
 
-
       # =====================================
       # Step 3: Setup Docker
       # =====================================
@@ -91,9 +89,8 @@ jobs:
 
       - name: Validate Docker Compose
         run: |
-          docker compose config --quiet
+          docker compose --profile testing config --quiet
           docker compose --profile testing config --services
-
 
       # =====================================
       # Step 4: Build testing image
@@ -110,7 +107,6 @@ jobs:
           tags: career-portal-agent:testing
           cache-from: type=gha,scope=testing
           cache-to: type=gha,mode=max,scope=testing
-
 
       # =====================================
       # Step 5: Python validation
@@ -139,7 +135,6 @@ jobs:
             --entrypoint python \
             career-portal-agent:testing \
             -c "import requests; import playwright; print('Dependencies: PASS')"
-
 
       # =====================================
       # Step 6: Playwright browser smoke test
@@ -170,7 +165,6 @@ jobs:
               browser.close()
           PY
 
-
       # =====================================
       # Step 7: Validate JSON
       # =====================================
@@ -184,7 +178,6 @@ jobs:
             docs/schedule_report.json > /dev/null
 
           echo "JSON validation: PASS"
-
 
       # =====================================
       # Step 8: Build dashboard image
@@ -202,8 +195,7 @@ jobs:
           cache-from: type=gha,scope=dashboard
           cache-to: type=gha,mode=max,scope=dashboard
 
-
-            # =====================================
+      # =====================================
       # Step 9: Start and test dashboard
       # =====================================
 
@@ -274,7 +266,6 @@ jobs:
 
           echo "Dashboard JSON endpoint: PASS"
 
-
       # =====================================
       # Step 10: Upload artifacts
       # =====================================
@@ -285,7 +276,6 @@ jobs:
           name: docker-dashboard-report
           path: dashboard-report.json
           retention-days: 15
-
 
       # =====================================
       # Step 11: Cleanup
@@ -305,7 +295,6 @@ jobs:
         run: |
           docker rm -f career-dashboard-ci || true
 
-
       # =====================================
       # Step 12: Build summary
       # =====================================
@@ -313,14 +302,17 @@ jobs:
       - name: Docker CI Summary
         if: success()
         run: |
-          echo "## Career Portal Docker CI" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Component | Result |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Docker Compose | PASS |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Testing Image | PASS |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Python Validation | PASS |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Playwright Chromium | PASS |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| JSON Validation | PASS |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Dashboard Image | PASS |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Dashboard HTTP Test | PASS |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Dashboard JSON Test | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Career Portal Docker CI"
+            echo ""
+            echo "| Component | Result |"
+            echo "|---|---|"
+            echo "| Docker Compose | PASS |"
+            echo "| Testing Image | PASS |"
+            echo "| Python Validation | PASS |"
+            echo "| Playwright Chromium | PASS |"
+            echo "| JSON Validation | PASS |"
+            echo "| Dashboard Image | PASS |"
+            echo "| Dashboard HTTP Test | PASS |"
+            echo "| Dashboard JSON Test | PASS |"
+          } >> "$GITHUB_STEP_SUMMARY"
