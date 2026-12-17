@@ -3,7 +3,7 @@
         "project": "Career Portal Testing Agent",
         "company": "Cloudflare",
         "date": "2026-12-17",
-        "timestamp": "2026-12-17T11:21:23.641666+05:30",
+        "timestamp": "2026-12-17T12:20:34.667977+05:30",
         "portal_url": "https://www.cloudflare.com/careers/",
         "job_board_url": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs",
         "total_tests": 9,
@@ -12,12 +12,12 @@
         "status": "PASS",
         "response_time_seconds": 0.06,
         "jobs_available": true,
-        "total_jobs": 557,
+        "total_jobs": 553,
         "comparison_available": true,
         "baseline_date": "2026-12-16",
         "new_jobs_count": 10,
-        "removed_jobs_count": 7,
-        "existing_jobs_count": 547,
+        "removed_jobs_count": 11,
+        "existing_jobs_count": 543,
         "new_jobs": [
             {
                 "job_id": "8421243",
@@ -99,6 +99,13 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
+                "job_id": "8124227",
+                "title": "Security Engineer (IAM)",
+                "location": "In-Office",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8124227?gh_jid=8124227",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
                 "job_id": "8211796",
                 "title": "Senior Named Account Executive- Phoenix",
                 "location": "Hybrid",
@@ -120,6 +127,20 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
+                "job_id": "8354632",
+                "title": "Principal - APJC Benefits and Program Manager",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8354632?gh_jid=8354632",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8354692",
+                "title": "People Operations Specialist",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8354692?gh_jid=8354692",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
                 "job_id": "8357803",
                 "title": "Senior Manager, APJC Outreach",
                 "location": "Hybrid",
@@ -138,6 +159,13 @@
                 "title": "HR Operations Specialist, APAC (Full-time)",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8404717?gh_jid=8404717",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8416739",
+                "title": "Contract Negotiator",
+                "location": "In-Office",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8416739?gh_jid=8416739",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             }
         ],
@@ -192,17 +220,17 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8288902",
-                "title": "Business Development Representative",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8288902?gh_jid=8288902",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8415455",
                 "title": "Business Development Representative",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8415455?gh_jid=8415455",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8288902",
+                "title": "Business Development Representative",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8288902?gh_jid=8288902",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -337,13 +365,6 @@
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8406907?gh_jid=8406907",
                 "updated_at": "2026-12-08T12:35:27-05:00"
-            },
-            {
-                "job_id": "8416739",
-                "title": "Contract Negotiator",
-                "location": "In-Office",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8416739?gh_jid=8416739",
-                "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
                 "job_id": "8350836",
@@ -654,11 +675,11 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8417977",
+                "job_id": "8417979",
                 "title": "Enterprise Account Executive",
                 "location": "Distributed",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8417977?gh_jid=8417977",
-                "updated_at": "2026-12-04T14:24:15-05:00"
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8417979?gh_jid=8417979",
+                "updated_at": "2026-12-11T16:18:52-05:00"
             },
             {
                 "job_id": "8417964",
@@ -668,13 +689,6 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8417979",
-                "title": "Enterprise Account Executive",
-                "location": "Distributed",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8417979?gh_jid=8417979",
-                "updated_at": "2026-12-11T16:18:52-05:00"
-            },
-            {
                 "job_id": "8417981",
                 "title": "Enterprise Account Executive",
                 "location": "Distributed",
@@ -682,10 +696,10 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8417984",
-                "title": "Enterprise Account Executive ",
+                "job_id": "8417977",
+                "title": "Enterprise Account Executive",
                 "location": "Distributed",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8417984?gh_jid=8417984",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8417977?gh_jid=8417977",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -700,6 +714,13 @@
                 "title": "Enterprise Account Executive ",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8417967?gh_jid=8417967",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8417984",
+                "title": "Enterprise Account Executive ",
+                "location": "Distributed",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8417984?gh_jid=8417984",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -829,17 +850,17 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8223480",
-                "title": "Hardware Systems Engineer",
-                "location": "In-Office",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8223480?gh_jid=8223480",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8325821",
                 "title": "Hardware Systems Engineer",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8325821?gh_jid=8325821",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8223480",
+                "title": "Hardware Systems Engineer",
+                "location": "In-Office",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8223480?gh_jid=8223480",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -1088,18 +1109,18 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8476762",
-                "title": "Network Deployment Engineer",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8476762?gh_jid=8476762",
-                "updated_at": "2026-12-16T11:17:40-05:00"
-            },
-            {
                 "job_id": "8099671",
                 "title": "Network Deployment Engineer",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8099671?gh_jid=8099671",
                 "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8476762",
+                "title": "Network Deployment Engineer",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8476762?gh_jid=8476762",
+                "updated_at": "2026-12-16T11:17:40-05:00"
             },
             {
                 "job_id": "8088046",
@@ -1116,17 +1137,17 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8418860",
-                "title": "Network Engineer",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8418860?gh_jid=8418860",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8407666",
                 "title": "Network Engineer",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8407666?gh_jid=8407666",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8418860",
+                "title": "Network Engineer",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8418860?gh_jid=8418860",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -1207,13 +1228,6 @@
                 "updated_at": "2026-12-10T05:05:43-05:00"
             },
             {
-                "job_id": "8354692",
-                "title": "People Operations Specialist",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8354692?gh_jid=8354692",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8354680",
                 "title": "People Operations Specialist, Japanese Speaker (12-months contract)",
                 "location": "Hybrid",
@@ -1254,13 +1268,6 @@
                 "location": "Distributed",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8466464?gh_jid=8466464",
                 "updated_at": "2026-12-13T20:39:01-05:00"
-            },
-            {
-                "job_id": "8354632",
-                "title": "Principal - APJC Benefits and Program Manager",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8354632?gh_jid=8354632",
-                "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
                 "job_id": "8227192",
@@ -1578,13 +1585,6 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8124227",
-                "title": "Security Engineer (IAM)",
-                "location": "In-Office",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8124227?gh_jid=8124227",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8457916",
                 "title": "Security Research Analyst, WAF Managed Rules",
                 "location": "Hybrid",
@@ -1823,17 +1823,17 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8392921",
-                "title": "Senior Customer Engineer, Digital Natives",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8392921?gh_jid=8392921",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8441875",
                 "title": "Senior Customer Engineer, Digital Natives",
                 "location": "Distributed",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8441875?gh_jid=8441875",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8392921",
+                "title": "Senior Customer Engineer, Digital Natives",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8392921?gh_jid=8392921",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -1914,17 +1914,17 @@
                 "updated_at": "2026-12-10T11:16:29-05:00"
             },
             {
-                "job_id": "8357683",
-                "title": "Senior Customer Engineer, Majors - NE",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8357683?gh_jid=8357683",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8300941",
                 "title": "Senior Customer Engineer, Majors - NE",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8300941?gh_jid=8300941",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8357683",
+                "title": "Senior Customer Engineer, Majors - NE",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8357683?gh_jid=8357683",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -2019,17 +2019,17 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8131833",
-                "title": "Senior Customer Engineer, Public Sector Federal",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8131833?gh_jid=8131833",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "7530475",
                 "title": "Senior Customer Engineer, Public Sector Federal",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/7530475?gh_jid=7530475",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8131833",
+                "title": "Senior Customer Engineer, Public Sector Federal",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8131833?gh_jid=8131833",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -2278,10 +2278,24 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8385867",
+                "job_id": "8476869",
                 "title": "Senior Forward Deployed Engineer",
                 "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8385867?gh_jid=8385867",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8476869?gh_jid=8476869",
+                "updated_at": "2026-12-15T06:51:34-05:00"
+            },
+            {
+                "job_id": "8173707",
+                "title": "Senior Forward Deployed Engineer",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8173707?gh_jid=8173707",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8265704",
+                "title": "Senior Forward Deployed Engineer",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8265704?gh_jid=8265704",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -2292,24 +2306,10 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8476869",
+                "job_id": "8385867",
                 "title": "Senior Forward Deployed Engineer",
                 "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8476869?gh_jid=8476869",
-                "updated_at": "2026-12-15T06:51:34-05:00"
-            },
-            {
-                "job_id": "8265704",
-                "title": "Senior Forward Deployed Engineer",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8265704?gh_jid=8265704",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
-                "job_id": "8173707",
-                "title": "Senior Forward Deployed Engineer",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8173707?gh_jid=8173707",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8385867?gh_jid=8385867",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -2558,18 +2558,18 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8089141",
-                "title": "Senior Named Account Executive (AI & Digital Natives)",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8089141?gh_jid=8089141",
-                "updated_at": "2026-12-16T00:02:49-05:00"
-            },
-            {
                 "job_id": "8275432",
                 "title": "Senior Named Account Executive (AI & Digital Natives)",
                 "location": "Distributed",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8275432?gh_jid=8275432",
                 "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8089141",
+                "title": "Senior Named Account Executive (AI & Digital Natives)",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8089141?gh_jid=8089141",
+                "updated_at": "2026-12-16T00:02:49-05:00"
             },
             {
                 "job_id": "8169785",
@@ -3328,18 +3328,18 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "7774534",
-                "title": "Senior Territory Account Executive",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/7774534?gh_jid=7774534",
-                "updated_at": "2026-12-16T00:02:47-05:00"
-            },
-            {
                 "job_id": "8358480",
                 "title": "Senior Territory Account Executive",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8358480?gh_jid=8358480",
                 "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "7774534",
+                "title": "Senior Territory Account Executive",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/7774534?gh_jid=7774534",
+                "updated_at": "2026-12-16T00:02:47-05:00"
             },
             {
                 "job_id": "8202094",
@@ -3867,18 +3867,18 @@
                 "updated_at": "2026-12-10T11:23:11-05:00"
             },
             {
-                "job_id": "8352969",
-                "title": "Technical Support Engineer, Zero Trust",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8352969?gh_jid=8352969",
-                "updated_at": "2026-12-16T00:02:50-05:00"
-            },
-            {
                 "job_id": "8229998",
                 "title": "Technical Support Engineer, Zero Trust",
                 "location": "In-Office",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8229998?gh_jid=8229998",
                 "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8352969",
+                "title": "Technical Support Engineer, Zero Trust",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8352969?gh_jid=8352969",
+                "updated_at": "2026-12-16T00:02:50-05:00"
             },
             {
                 "job_id": "8438792",
@@ -3888,17 +3888,17 @@
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
-                "job_id": "8384276",
-                "title": "Territory Account Executive",
-                "location": "Hybrid",
-                "url": "https://boards.greenhouse.io/cloudflare/jobs/8384276?gh_jid=8384276",
-                "updated_at": "2026-12-04T14:24:15-05:00"
-            },
-            {
                 "job_id": "8109271",
                 "title": "Territory Account Executive",
                 "location": "Hybrid",
                 "url": "https://boards.greenhouse.io/cloudflare/jobs/8109271?gh_jid=8109271",
+                "updated_at": "2026-12-04T14:24:15-05:00"
+            },
+            {
+                "job_id": "8384276",
+                "title": "Territory Account Executive",
+                "location": "Hybrid",
+                "url": "https://boards.greenhouse.io/cloudflare/jobs/8384276?gh_jid=8384276",
                 "updated_at": "2026-12-04T14:24:15-05:00"
             },
             {
@@ -4076,7 +4076,7 @@
             {
                 "test_name": "Visible Links",
                 "status": "PASS",
-                "details": "67 visible links found"
+                "details": "60 visible links found"
             },
             {
                 "test_name": "Job Listing API",
@@ -4086,7 +4086,7 @@
             {
                 "test_name": "Job Listing Validation",
                 "status": "PASS",
-                "details": "557 valid jobs found"
+                "details": "553 valid jobs found"
             }
         ]
     },
