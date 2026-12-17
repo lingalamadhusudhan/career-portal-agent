@@ -203,8 +203,8 @@ jobs:
           cache-to: type=gha,mode=max,scope=dashboard
 
 
-      # =====================================
-      # Step 9: Start dashboard container
+            # =====================================
+      # Step 9: Start and test dashboard
       # =====================================
 
       - name: Start Dashboard Container
@@ -214,19 +214,58 @@ jobs:
             -p 127.0.0.1:8000:8000 \
             career-portal-agent:dashboard
 
+          docker ps -a
+
+      - name: Wait for Dashboard Readiness
+        run: |
+          for attempt in $(seq 1 30)
+          do
+            echo "Dashboard readiness attempt $attempt"
+
+            if curl --fail --silent --show-error \
+              --connect-timeout 2 \
+              --max-time 5 \
+              http://127.0.0.1:8000/ \
+              -o /dev/null
+            then
+              echo "Dashboard is ready"
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "ERROR: Dashboard did not become ready"
+
+          docker ps -a
+          docker logs career-dashboard-ci || true
+          docker inspect career-dashboard-ci || true
+
+          exit 1
+
       - name: Test Dashboard HTTP Response
         run: |
-          curl --fail \
-            --retry 10 \
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-all-errors \
             --retry-delay 2 \
-            --retry-connrefused \
-            http://127.0.0.1:8000/
+            --connect-timeout 5 \
+            --max-time 15 \
+            http://127.0.0.1:8000/ \
+            -o dashboard-index.html
+
+          test -s dashboard-index.html
 
           echo "Dashboard HTTP test: PASS"
 
       - name: Test Dashboard JSON Endpoint
         run: |
-          curl --fail \
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --connect-timeout 5 \
+            --max-time 15 \
             http://127.0.0.1:8000/schedule_report.json \
             -o dashboard-report.json
 
@@ -255,7 +294,11 @@ jobs:
       - name: Display Container Logs
         if: always()
         run: |
+          docker ps -a
           docker logs career-dashboard-ci || true
+          docker inspect \
+            --format '{{json .State}}' \
+            career-dashboard-ci || true
 
       - name: Cleanup Docker Container
         if: always()
@@ -271,7 +314,6 @@ jobs:
         if: success()
         run: |
           echo "## Career Portal Docker CI" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Component | Result |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
           echo "| Docker Compose | PASS |" >> "$GITHUB_STEP_SUMMARY"
@@ -281,3 +323,4 @@ jobs:
           echo "| JSON Validation | PASS |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Dashboard Image | PASS |" >> "$GITHUB_STEP_SUMMARY"
           echo "| Dashboard HTTP Test | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Dashboard JSON Test | PASS |" >> "$GITHUB_STEP_SUMMARY"
