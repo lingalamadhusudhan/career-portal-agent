@@ -2,14 +2,14 @@
     "project": "Career Portal Testing Agent",
     "company": "Cloudflare",
     "date": "2026-12-17",
-    "timestamp": "2026-12-17T13:00:39.021474+05:30",
+    "timestamp": "2026-12-17T13:04:20.778505+05:30",
     "portal_url": "https://www.cloudflare.com/careers/",
     "job_board_url": "https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs",
     "total_tests": 9,
     "passed": 9,
     "failed": 0,
     "status": "PASS",
-    "response_time_seconds": 0.07,
+    "response_time_seconds": 0.09,
     "jobs_available": true,
     "total_jobs": 553,
     "comparison_available": true,
@@ -4055,7 +4055,7 @@
         {
             "test_name": "Response Time",
             "status": "PASS",
-            "details": "0.07 seconds"
+            "details": "0.09 seconds"
         },
         {
             "test_name": "Browser Page Load",
