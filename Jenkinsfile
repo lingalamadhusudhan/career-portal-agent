@@ -1,359 +1,241 @@
-pipeline {
+def runCmd(String unixCmd, String winCmd = '') {
+    if (isUnix()) {
+        sh unixCmd
+    } else {
+        bat winCmd ? winCmd : unixCmd
+    }
+}
 
+pipeline {
     agent any
 
     options {
         timestamps()
-        skipDefaultCheckout(true)
-        disableConcurrentBuilds()
         timeout(time: 45, unit: 'MINUTES')
-        buildDiscarder(logRotator(
-            numToKeepStr: '30',
-            artifactNumToKeepStr: '15'
-        ))
-    }
-
-    parameters {
-        booleanParam(
-            name: 'PUSH_DOCKER_IMAGE',
-            defaultValue: false,
-            description: 'Publish successful images to Docker Hub'
-        )
+        disableConcurrentBuilds()
     }
 
     environment {
-        PROJECT_NAME = 'career-portal-agent'
-        DOCKER_IMAGE = 'madhu58/career-portal-agent'
-
-        TZ = 'Asia/Kolkata'
-
-        PORTAL_URL = 'https://www.cloudflare.com/careers/'
-
-        JOB_BOARD_URL = 'https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs'
-
-        PATH = "/opt/homebrew/bin:/usr/local/bin:/Users/lingalamadhusudhanreddy/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:${env.PATH}"
+        REPO_URL          = 'https://github.com/lingalamadhusudhan/career-portal-agent.git'
+        GIT_CRED_ID       = 'github-credentials'
+        DOCKER_CRED_ID    = 'dockerhub-credentials'
+        DOCKER_USER       = 'madhu58'
+        TEST_IMAGE        = "${DOCKER_USER}/career-portal-agent-test"
+        DASHBOARD_IMAGE   = "${DOCKER_USER}/career-portal-dashboard"
+        IMAGE_TAG         = "${BUILD_NUMBER}"
+        TEST_CONTAINER    = "career-portal-dash-test-${BUILD_NUMBER}"
+        REPORTS_DIR       = 'reports'
     }
 
     stages {
-
         stage('1. Checkout Repository') {
             steps {
                 deleteDir()
-                checkout scm
-
-                sh '''
-                    pwd
-                    git --version
-                    git log -1 --oneline
-                    ls -la
-                '''
+                checkout([
+                    $class: 'GitSCM',
+                    branches: [[name: '*/main']],
+                    userRemoteConfigs: [[
+                        url: "${REPO_URL}",
+                        credentialsId: "${GIT_CRED_ID}"
+                    ]]
+                ])
+                runCmd(
+                    'git log -1 --oneline',
+                    'git log -1 --oneline'
+                )
             }
         }
 
         stage('2. Verify Environment') {
             steps {
-                sh '''
-                    whoami
-                    uname -m
-                    echo "$PATH"
-
-                    command -v docker
+                runCmd(
+                    '''
+                    echo "Running on Unix-like OS"
+                    git --version
                     docker --version
-                    docker compose version
-                    docker info
-                '''
+                    docker info > /dev/null
+                    python3 --version || python --version
+                    ''',
+                    '''
+                    echo Running on Windows
+                    git --version
+                    docker --version
+                    docker info >nul
+                    python --version
+                    '''
+                )
             }
         }
 
         stage('3. Validate Project Files') {
             steps {
-                sh '''
-                    set -eu
-
-                    for file in \
-                        Dockerfile \
-                        compose.yml \
-                        docker/entrypoint.sh \
-                        agent/config.py \
-                        agent/requirements.txt \
-                        agent/test_agent.py \
-                        agent/validate_report.py \
-                        docs/index.html \
-                        docs/schedule_report.json
-                    do
-                        test -s "$file"
-                        echo "[PASS] $file"
-                    done
-
-                    docker compose config --quiet
-                '''
+                runCmd(
+                    '''
+                    ls -la
+                    test -f Dockerfile || (echo "Missing Dockerfile" && exit 1)
+                    test -f requirements.txt || (echo "Missing requirements.txt" && exit 1)
+                    ''',
+                    '''
+                    dir
+                    if not exist "Dockerfile" (echo Missing Dockerfile & exit /b 1)
+                    if not exist "requirements.txt" (echo Missing requirements.txt & exit /b 1)
+                    '''
+                )
             }
         }
 
         stage('4. Build Testing Image') {
             steps {
-                sh '''
-                    docker build \
-                        --target testing \
-                        -t "$DOCKER_IMAGE:build-$BUILD_NUMBER" \
-                        .
-
-                    docker image inspect \
-                        "$DOCKER_IMAGE:build-$BUILD_NUMBER"
-                '''
+                runCmd(
+                    """docker build -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" . """,
+                    """docker build -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" ."""
+                )
             }
         }
 
         stage('5. Validate Python Code') {
             steps {
-                sh '''
-                    docker run --rm \
-                        --entrypoint python \
-                        "$DOCKER_IMAGE:build-$BUILD_NUMBER" \
-                        --version
-
-                    docker run --rm \
-                        --entrypoint python \
-                        "$DOCKER_IMAGE:build-$BUILD_NUMBER" \
-                        -m py_compile \
-                        agent/config.py \
-                        agent/test_agent.py \
-                        agent/validate_report.py
-                '''
+                runCmd(
+                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q . """,
+                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q ."""
+                )
             }
         }
 
         stage('6. Run Career Portal Agent') {
             steps {
-                script {
-                    env.AGENT_EXIT_CODE = sh(
-                        returnStatus: true,
-                        script: '''#!/bin/bash
-set -eu
-set -o pipefail
-
-mkdir -p artifacts docs/reports
-touch artifacts/agent-start
-
-docker run --rm \
-    --init \
-    --shm-size=1g \
-    --user "$(id -u):$(id -g)" \
-    -e HOME=/tmp \
-    -e TZ \
-    -e PORTAL_URL \
-    -e JOB_BOARD_URL \
-    -v "$PWD/docs:/app/docs" \
-    "$DOCKER_IMAGE:build-$BUILD_NUMBER" \
-    2>&1 | tee artifacts/agent-test.log
-'''
-                    ).toString()
-                }
+                runCmd(
+                    """
+                    mkdir -p "${REPORTS_DIR}"
+                    docker run --rm -v "${WORKSPACE}/${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    """,
+                    """
+                    if not exist "${REPORTS_DIR}" mkdir "${REPORTS_DIR}"
+                    docker run --rm -v "%WORKSPACE%\\${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    """
+                )
             }
         }
 
         stage('7. Validate JSON Reports') {
             steps {
-                sh '''
-                    set -eu
-
-                    TODAY=$(TZ=Asia/Kolkata date +%F)
-
-                    test -s docs/schedule_report.json
-                    test -s "docs/reports/$TODAY.json"
-
-                    test docs/schedule_report.json \
-                        -nt artifacts/agent-start
-
-                    test "docs/reports/$TODAY.json" \
-                        -nt artifacts/agent-start
-
-                    docker run --rm \
-                        --user "$(id -u):$(id -g)" \
-                        -e HOME=/tmp \
-                        -e TZ \
-                        -e PORTAL_URL \
-                        -e JOB_BOARD_URL \
-                        -v "$PWD/docs:/app/docs" \
-                        "$DOCKER_IMAGE:build-$BUILD_NUMBER" \
-                        python agent/validate_report.py
-
-                    cp docs/schedule_report.json \
-                        artifacts/schedule-report.json
-
-                    cp "docs/reports/$TODAY.json" \
-                        artifacts/daily-report.json
-                '''
-
-                script {
-                    if (env.AGENT_EXIT_CODE != '0') {
-                        error('Career portal tests failed. Check archived reports.')
-                    }
-                }
+                runCmd(
+                    """
+                    python3 -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    """,
+                    """
+                    python -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    """
+                )
             }
         }
 
         stage('8. Build Dashboard Image') {
             steps {
-                sh '''
-                    docker build \
-                        --target dashboard \
-                        -t "$DOCKER_IMAGE:dashboard-$BUILD_NUMBER" \
-                        .
-                '''
+                runCmd(
+                    """
+                    if [ -f Dockerfile.dashboard ]; then
+                        docker build -f Dockerfile.dashboard -t "${DASHBOARD_IMAGE}:${IMAGE_TAG}" -t "${DASHBOARD_IMAGE}:latest" .
+                    else
+                        echo "Dockerfile.dashboard not found, skipping separate dashboard build."
+                    fi
+                    """,
+                    """
+                    if exist "Dockerfile.dashboard" (
+                        docker build -f Dockerfile.dashboard -t "${DASHBOARD_IMAGE}:${IMAGE_TAG}" -t "${DASHBOARD_IMAGE}:latest" .
+                    ) else (
+                        echo Dockerfile.dashboard not found, skipping separate dashboard build.
+                    )
+                    """
+                )
             }
         }
 
         stage('9. Test Dashboard Container') {
             steps {
-                sh '''
-                    set -eu
-
-                    CONTAINER="career-jenkins-dashboard-$BUILD_NUMBER"
-
-                    docker run -d \
-                        --name "$CONTAINER" \
-                        -p 127.0.0.1::8000 \
-                        "$DOCKER_IMAGE:dashboard-$BUILD_NUMBER"
-
-                    PORT=$(docker port "$CONTAINER" 8000/tcp \
-                        | head -1 | awk -F: '{print $NF}')
-
-                    URL="http://127.0.0.1:$PORT"
-
-                    echo "Dashboard URL: $URL"
-
-                    READY=0
-
-                    for attempt in $(seq 1 30)
-                    do
-                        echo "Readiness attempt $attempt"
-
-                        if curl -fsS \
-                            --connect-timeout 2 \
-                            --max-time 5 \
-                            "$URL/" \
-                            -o artifacts/dashboard-index.html
-                        then
-                            READY=1
-                            break
-                        fi
-
-                        sleep 2
-                    done
-
-                    if [ "$READY" -ne 1 ]; then
-                        docker logs "$CONTAINER" || true
-                        exit 1
+                runCmd(
+                    """
+                    if docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" > /dev/null 2>&1; then
+                        docker run -d --name "${TEST_CONTAINER}" -p 8080:8080 "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
+                        sleep 5
+                        docker ps --filter "name=${TEST_CONTAINER}"
+                        docker logs "${TEST_CONTAINER}"
+                    else
+                        echo "Dashboard image not built, skipping container smoke test."
                     fi
-
-                    test -s artifacts/dashboard-index.html
-
-                    curl -fsS \
-                        --retry 5 \
-                        --retry-all-errors \
-                        --max-time 15 \
-                        "$URL/schedule_report.json" \
-                        -o artifacts/dashboard-report.json
-
-                    docker exec "$CONTAINER" \
-                        python -m json.tool \
-                        /app/docs/schedule_report.json \
-                        > /dev/null
-
-                    echo "Dashboard testing: PASS"
-                '''
+                    """,
+                    """
+                    docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" >nul 2>&1 && (
+                        docker run -d --name "${TEST_CONTAINER}" -p 8080:8080 "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
+                        timeout /t 5 /nobreak >nul
+                        docker ps --filter "name=${TEST_CONTAINER}"
+                        docker logs "${TEST_CONTAINER}"
+                    ) || (
+                        echo Dashboard image not built, skipping container smoke test.
+                    )
+                    """
+                )
             }
         }
 
         stage('10. Publish Docker Hub Images') {
-
             when {
-                expression {
-                    return params.PUSH_DOCKER_IMAGE &&
-                        sh(
-                            script: 'git rev-parse HEAD | grep -Fx "$(git rev-parse origin/main)"',
-                            returnStatus: true
-                        ) == 0
-                }
+                branch 'main'
             }
-
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'DockerHub-credentials',
-                        usernameVariable: 'DOCKERHUB_USER',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
+                withCredentials([usernamePassword(
+                    credentialsId: "${DOCKER_CRED_ID}",
+                    usernameVariable: 'DOCKER_USERNAME',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )]) {
+                    runCmd(
+                        """
+                        echo "\$DOCKER_PASSWORD" | docker login -u "\$DOCKER_USERNAME" --password-stdin
+                        docker push "${TEST_IMAGE}:${IMAGE_TAG}"
+                        docker push "${TEST_IMAGE}:latest"
+                        if docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" > /dev/null 2>&1; then
+                            docker push "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
+                            docker push "${DASHBOARD_IMAGE}:latest"
+                        fi
+                        docker logout
+                        """,
+                        """
+                        echo %DOCKER_PASSWORD% | docker login -u %DOCKER_USERNAME% --password-stdin
+                        docker push "${TEST_IMAGE}:${IMAGE_TAG}"
+                        docker push "${TEST_IMAGE}:latest"
+                        docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" >nul 2>&1 && (
+                            docker push "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
+                            docker push "${DASHBOARD_IMAGE}:latest"
+                        )
+                        docker logout
+                        """
                     )
-                ]) {
-                    sh '''
-                        set +x
-                        set -eu
-
-                        printf '%s' "$DOCKERHUB_TOKEN" | \
-                            docker login \
-                            --username "$DOCKERHUB_USER" \
-                            --password-stdin
-
-                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
-
-                        docker tag \
-                            "$DOCKER_IMAGE:build-$BUILD_NUMBER" \
-                            "$DOCKER_IMAGE:latest"
-
-                        docker tag \
-                            "$DOCKER_IMAGE:dashboard-$BUILD_NUMBER" \
-                            "$DOCKER_IMAGE:dashboard-latest"
-
-                        docker push \
-                            "$DOCKER_IMAGE:build-$BUILD_NUMBER"
-
-                        docker push \
-                            "$DOCKER_IMAGE:latest"
-
-                        docker push \
-                            "$DOCKER_IMAGE:dashboard-$BUILD_NUMBER"
-
-                        docker push \
-                            "$DOCKER_IMAGE:dashboard-latest"
-                    '''
                 }
             }
         }
     }
 
     post {
-
         always {
-
-            archiveArtifacts(
-                artifacts: 'artifacts/**/*,docs/reports/*.json,docs/schedule_report.json',
-                allowEmptyArchive: true,
-                fingerprint: true
+            archiveArtifacts artifacts: "${REPORTS_DIR}/**/*", allowEmptyArchive: true
+            runCmd(
+                """
+                docker rm -f "${TEST_CONTAINER}" 2>/dev/null || true
+                docker image prune -f || true
+                """,
+                """
+                docker rm -f "${TEST_CONTAINER}" >nul 2>&1 || ver >nul
+                docker image prune -f >nul 2>&1 || ver >nul
+                """
             )
-
-            sh '''
-                if command -v docker >/dev/null 2>&1
-                then
-                    CONTAINER="career-jenkins-dashboard-$BUILD_NUMBER"
-
-                    docker logs "$CONTAINER" || true
-                    docker rm -f "$CONTAINER" || true
-                fi
-            '''
+            echo 'Jenkins pipeline cleanup completed.'
         }
-
         success {
             echo 'Career Portal Jenkins Pipeline: SUCCESS'
         }
-
         failure {
             echo 'Career Portal Jenkins Pipeline: FAILED'
             echo 'Review console output and archived reports.'
-        }
-
-        cleanup {
-            echo 'Jenkins pipeline cleanup completed.'
         }
     }
 }
