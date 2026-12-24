@@ -130,21 +130,23 @@ pipeline {
                     mkdir -p "${REPORTS_DIR}"
                     docker run --rm -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
                     """,
-                    """
+                    '''
                     @echo off
                     if exist "docs_stage" rmdir /s /q "docs_stage"
                     xcopy /E /I /Q "docs" "docs_stage" >nul
                     if not exist "docs_stage\\reports" mkdir "docs_stage\\reports"
-                    docker run --rm -v "%WORKSPACE%\\docs_stage:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    docker run --rm --user 0 -v "%WORKSPACE%\\docs_stage:/app/docs" "%TEST_IMAGE%:%IMAGE_TAG%"
                     if errorlevel 1 exit /b 1
-                    if exist "docs\\schedule_report.json" attrib -R "docs\\schedule_report.json" >nul 2>&1
+                    if not exist "docs" mkdir "docs"
+                    if not exist "docs\\reports" mkdir "docs\\reports"
+                    if exist "docs\\schedule_report.json" attrib -R -S -H "docs\\schedule_report.json" >nul 2>&1
+                    if exist "docs\\schedule_report.json" del /F /Q "docs\\schedule_report.json" >nul 2>&1
                     copy /Y "docs_stage\\schedule_report.json" "docs\\schedule_report.json" >nul
                     if errorlevel 1 exit /b 1
-                    if not exist "docs\\reports" mkdir "docs\\reports"
                     xcopy /E /I /Q /Y "docs_stage\\reports" "docs\\reports" >nul
                     if errorlevel 1 exit /b 1
                     rmdir /s /q "docs_stage"
-                    """
+                    '''
                 )
             }
         }
@@ -227,6 +229,7 @@ pipeline {
                 )]) {
                     runCmd(
                         '''
+                        set -e
                         printf '%s' "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
                         docker push "${TEST_IMAGE}:${IMAGE_TAG}"
                         docker push "${TEST_IMAGE}:latest"
@@ -240,11 +243,15 @@ pipeline {
                         powershell -NoProfile -Command "$env:DOCKER_PASSWORD | docker login -u $env:DOCKER_USERNAME --password-stdin"
                         if errorlevel 1 exit /b 1
                         docker push "%TEST_IMAGE%:%IMAGE_TAG%"
+                        if errorlevel 1 exit /b 1
                         docker push "%TEST_IMAGE%:latest"
+                        if errorlevel 1 exit /b 1
                         docker inspect "%DASHBOARD_IMAGE%:%IMAGE_TAG%" >nul 2>&1
                         if not errorlevel 1 (
                             docker push "%DASHBOARD_IMAGE%:%IMAGE_TAG%"
+                            if errorlevel 1 exit /b 1
                             docker push "%DASHBOARD_IMAGE%:latest"
+                            if errorlevel 1 exit /b 1
                         )
                         docker logout
                         '''
