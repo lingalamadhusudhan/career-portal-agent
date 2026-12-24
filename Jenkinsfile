@@ -132,6 +132,8 @@ pipeline {
                     """,
                     """
                     if not exist "docs\\reports" mkdir "docs\\reports"
+                    if exist "docs\\schedule_report.json" attrib -R "docs\\schedule_report.json" >nul 2>&1
+                    if exist "docs\\reports\\*.json" attrib -R "docs\\reports\\*.json" >nul 2>&1
                     docker run --rm -v "%WORKSPACE%\\docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
                     """
                 )
