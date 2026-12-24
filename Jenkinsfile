@@ -47,22 +47,40 @@ pipeline {
             steps {
                 runCmd(
                     '''
+                    set -e
                     echo "Running on Unix-like OS"
                     git --version
                     docker --version
                     docker info > /dev/null
-                    (python3 --version || python --version || echo "WARN: Host Python not found; using Docker.")
+                    if command -v python3 >/dev/null 2>&1; then
+                        python3 --version
+                    elif command -v python >/dev/null 2>&1; then
+                        python --version
+                    else
+                        echo "WARN: Host Python not found; continuing with Docker."
+                    fi
                     ''',
                     '''
+                    @echo off
                     echo Running on Windows
-                    git --version
-                    docker --version
-                    docker info >nul
-                    where python >nul 2>&1 && python --version || (
-                        where py >nul 2>&1 && py -3 --version || (
-                            echo WARN: Host Python/py not found on Windows PATH; continuing with Docker.
-                        )
+                    git --version || exit /b 1
+                    docker --version || exit /b 1
+                    docker info >nul || exit /b 1
+
+                    where python >nul 2>&1
+                    if %errorlevel% equ 0 (
+                        python --version
+                        exit /b 0
                     )
+
+                    where py >nul 2>&1
+                    if %errorlevel% equ 0 (
+                        py -3 --version
+                        exit /b 0
+                    )
+
+                    echo WARN: Host Python/py not found on Windows PATH; continuing with Docker.
+                    exit /b 0
                     '''
                 )
             }
@@ -90,8 +108,8 @@ pipeline {
         stage('4. Build Testing Image') {
             steps {
                 runCmd(
-                    """docker build -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" .""",
-                    """docker build -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" ."""
+                    """docker build --target testing -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" .""",
+                    """docker build --target testing -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" ."""
                 )
             }
         }
@@ -140,14 +158,14 @@ pipeline {
                     if [ -f Dockerfile.dashboard ]; then
                         docker build -f Dockerfile.dashboard -t "${DASHBOARD_IMAGE}:${IMAGE_TAG}" -t "${DASHBOARD_IMAGE}:latest" .
                     else
-                        echo "Dockerfile.dashboard not found, skipping separate dashboard build."
+                        docker build --target dashboard -t "${DASHBOARD_IMAGE}:${IMAGE_TAG}" -t "${DASHBOARD_IMAGE}:latest" .
                     fi
                     ''',
                     '''
                     if exist "Dockerfile.dashboard" (
                         docker build -f Dockerfile.dashboard -t "%DASHBOARD_IMAGE%:%IMAGE_TAG%" -t "%DASHBOARD_IMAGE%:latest" .
                     ) else (
-                        echo Dockerfile.dashboard not found, skipping separate dashboard build.
+                        docker build --target dashboard -t "%DASHBOARD_IMAGE%:%IMAGE_TAG%" -t "%DASHBOARD_IMAGE%:latest" .
                     )
                     '''
                 )
