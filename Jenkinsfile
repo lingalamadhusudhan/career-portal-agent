@@ -1,4 +1,4 @@
- def runCmd(String unixCmd, String winCmd = '') {
+def runCmd(String unixCmd, String winCmd = '') {
     if (isUnix()) {
         sh unixCmd
     } else {
@@ -126,10 +126,10 @@ pipeline {
             steps {
                 runCmd(
                     """
-                    docker run --rm -v "${WORKSPACE}/${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm -w /app -v "${WORKSPACE}/${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('${REPORTS_DIR}/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """,
                     """
-                    docker run --rm -v "%WORKSPACE%\\${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm -w /app -v "%WORKSPACE%\\${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('${REPORTS_DIR}/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """
                 )
             }
@@ -161,23 +161,27 @@ pipeline {
                 runCmd(
                     """
                     if docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" > /dev/null 2>&1; then
-                        docker run -d --name "${TEST_CONTAINER}" -p 8080:8080 "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
+                        docker rm -f "${TEST_CONTAINER}" >/dev/null 2>&1 || true
+                        docker run -d --name "${TEST_CONTAINER}" -P "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
                         sleep 5
                         docker ps --filter "name=${TEST_CONTAINER}"
+                        docker port "${TEST_CONTAINER}" || true
                         docker logs "${TEST_CONTAINER}" || true
                     else
                         echo "Dashboard image not built, skipping container smoke test."
                     fi
                     """,
                     """
-                    docker inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" >nul 2>&1
+                    docker inspect "%DASHBOARD_IMAGE%:%IMAGE_TAG%" >nul 2>&1
                     if errorlevel 1 (
                         echo Dashboard image not built, skipping container smoke test.
                     ) else (
-                        docker run -d --name "${TEST_CONTAINER}" -p 8080:8080 "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
+                        docker rm -f "%TEST_CONTAINER%" >nul 2>&1
+                        docker run -d --name "%TEST_CONTAINER%" -P "%DASHBOARD_IMAGE%:%IMAGE_TAG%"
                         timeout /t 5 /nobreak >nul
-                        docker ps --filter "name=${TEST_CONTAINER}"
-                        docker logs "${TEST_CONTAINER}"
+                        docker ps --filter "name=%TEST_CONTAINER%"
+                        docker port "%TEST_CONTAINER%"
+                        docker logs "%TEST_CONTAINER%"
                     )
                     """
                 )
@@ -229,11 +233,9 @@ pipeline {
             runCmd(
                 """
                 docker rm -f "${TEST_CONTAINER}" 2>/dev/null || true
-                docker image prune -f || true
                 """,
                 """
                 docker rm -f "${TEST_CONTAINER}" >nul 2>&1 || ver >nul
-                docker image prune -f >nul 2>&1 || ver >nul
                 """
             )
             echo 'Jenkins pipeline cleanup completed.'
