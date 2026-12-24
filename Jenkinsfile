@@ -131,10 +131,19 @@ pipeline {
                     docker run --rm -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
                     """,
                     """
-                    if not exist "docs\\reports" mkdir "docs\\reports"
+                    @echo off
+                    if exist "docs_stage" rmdir /s /q "docs_stage"
+                    xcopy /E /I /Q "docs" "docs_stage" >nul
+                    if not exist "docs_stage\\reports" mkdir "docs_stage\\reports"
+                    docker run --rm -v "%WORKSPACE%\\docs_stage:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    if errorlevel 1 exit /b 1
                     if exist "docs\\schedule_report.json" attrib -R "docs\\schedule_report.json" >nul 2>&1
-                    if exist "docs\\reports\\*.json" attrib -R "docs\\reports\\*.json" >nul 2>&1
-                    docker run --rm -v "%WORKSPACE%\\docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    copy /Y "docs_stage\\schedule_report.json" "docs\\schedule_report.json" >nul
+                    if errorlevel 1 exit /b 1
+                    if not exist "docs\\reports" mkdir "docs\\reports"
+                    xcopy /E /I /Q /Y "docs_stage\\reports" "docs\\reports" >nul
+                    if errorlevel 1 exit /b 1
+                    rmdir /s /q "docs_stage"
                     """
                 )
             }
@@ -249,8 +258,14 @@ pipeline {
         always {
             archiveArtifacts artifacts: "${REPORTS_DIR}/**/*.json", allowEmptyArchive: true
             runCmd(
-                'docker rm -f "${TEST_CONTAINER}" 2>/dev/null || true',
-                'docker rm -f "%TEST_CONTAINER%" >nul 2>&1 || ver >nul'
+                '''
+                docker rm -f "${TEST_CONTAINER}" 2>/dev/null || true
+                rm -rf docs_stage
+                ''',
+                '''
+                docker rm -f "%TEST_CONTAINER%" >nul 2>&1 || ver >nul
+                if exist "docs_stage" rmdir /s /q "docs_stage" >nul 2>&1
+                '''
             )
             echo 'Jenkins pipeline cleanup completed.'
         }
