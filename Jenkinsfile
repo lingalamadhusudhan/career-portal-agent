@@ -24,7 +24,7 @@ pipeline {
         DASHBOARD_IMAGE   = "${DOCKER_USER}/career-portal-dashboard"
         IMAGE_TAG         = "${BUILD_NUMBER}"
         TEST_CONTAINER    = "career-portal-dash-test-${BUILD_NUMBER}"
-        REPORTS_DIR       = 'reports'
+        REPORTS_DIR       = 'docs/reports'
     }
 
     stages {
@@ -39,10 +39,7 @@ pipeline {
                         credentialsId: "${GIT_CRED_ID}"
                     ]]
                 ])
-                runCmd(
-                    'git log -1 --oneline',
-                    'git log -1 --oneline'
-                )
+                runCmd('git log -1 --oneline', 'git log -1 --oneline')
             }
         }
 
@@ -77,12 +74,14 @@ pipeline {
                     '''
                     ls -la
                     test -f Dockerfile || (echo "Missing Dockerfile" && exit 1)
-                    test -f requirements.txt || (echo "Missing requirements.txt" && exit 1)
+                    test -f agent/requirements.txt || (echo "Missing agent/requirements.txt" && exit 1)
+                    test -f agent/test_agent.py || (echo "Missing agent/test_agent.py" && exit 1)
                     ''',
                     '''
                     dir
                     if not exist "Dockerfile" (echo Missing Dockerfile & exit /b 1)
-                    if not exist "requirements.txt" (echo Missing requirements.txt & exit /b 1)
+                    if not exist "agent\\requirements.txt" (echo Missing agent\\requirements.txt & exit /b 1)
+                    if not exist "agent\\test_agent.py" (echo Missing agent\\test_agent.py & exit /b 1)
                     '''
                 )
             }
@@ -100,8 +99,8 @@ pipeline {
         stage('5. Validate Python Code') {
             steps {
                 runCmd(
-                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q .""",
-                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q ."""
+                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q agent""",
+                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q agent"""
                 )
             }
         }
@@ -111,11 +110,11 @@ pipeline {
                 runCmd(
                     """
                     mkdir -p "${REPORTS_DIR}"
-                    docker run --rm -v "${WORKSPACE}/${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    docker run --rm -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
                     """,
                     """
-                    if not exist "${REPORTS_DIR}" mkdir "${REPORTS_DIR}"
-                    docker run --rm -v "%WORKSPACE%\\${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    if not exist "docs\\reports" mkdir "docs\\reports"
+                    docker run --rm -v "%WORKSPACE%\\docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
                     """
                 )
             }
@@ -125,10 +124,10 @@ pipeline {
             steps {
                 runCmd(
                     """
-                    docker run --rm -w /app -v "${WORKSPACE}/${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('${REPORTS_DIR}/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm -w /app -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('docs/reports/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """,
                     """
-                    docker run --rm -w /app -v "%WORKSPACE%\\${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('${REPORTS_DIR}/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm -w /app -v "%WORKSPACE%\\docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('docs/reports/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """
                 )
             }
@@ -137,20 +136,20 @@ pipeline {
         stage('8. Build Dashboard Image') {
             steps {
                 runCmd(
-                    """
+                    '''
                     if [ -f Dockerfile.dashboard ]; then
                         docker build -f Dockerfile.dashboard -t "${DASHBOARD_IMAGE}:${IMAGE_TAG}" -t "${DASHBOARD_IMAGE}:latest" .
                     else
                         echo "Dockerfile.dashboard not found, skipping separate dashboard build."
                     fi
-                    """,
-                    """
+                    ''',
+                    '''
                     if exist "Dockerfile.dashboard" (
-                        docker build -f Dockerfile.dashboard -t "${DASHBOARD_IMAGE}:${IMAGE_TAG}" -t "${DASHBOARD_IMAGE}:latest" .
+                        docker build -f Dockerfile.dashboard -t "%DASHBOARD_IMAGE%:%IMAGE_TAG%" -t "%DASHBOARD_IMAGE%:latest" .
                     ) else (
                         echo Dockerfile.dashboard not found, skipping separate dashboard build.
                     )
-                    """
+                    '''
                 )
             }
         }
@@ -158,7 +157,7 @@ pipeline {
         stage('9. Test Dashboard Container') {
             steps {
                 runCmd(
-                    """
+                    '''
                     if docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" > /dev/null 2>&1; then
                         docker rm -f "${TEST_CONTAINER}" >/dev/null 2>&1 || true
                         docker run -d --name "${TEST_CONTAINER}" -P "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
@@ -169,8 +168,8 @@ pipeline {
                     else
                         echo "Dashboard image not built, skipping container smoke test."
                     fi
-                    """,
-                    """
+                    ''',
+                    '''
                     docker inspect "%DASHBOARD_IMAGE%:%IMAGE_TAG%" >nul 2>&1
                     if errorlevel 1 (
                         echo Dashboard image not built, skipping container smoke test.
@@ -182,7 +181,7 @@ pipeline {
                         docker port "%TEST_CONTAINER%"
                         docker logs "%TEST_CONTAINER%"
                     )
-                    """
+                    '''
                 )
             }
         }
@@ -228,14 +227,10 @@ pipeline {
 
     post {
         always {
-            archiveArtifacts artifacts: "${REPORTS_DIR}/**/*", allowEmptyArchive: true
+            archiveArtifacts artifacts: "${REPORTS_DIR}/**/*.json", allowEmptyArchive: true
             runCmd(
-                """
-                docker rm -f "${TEST_CONTAINER}" 2>/dev/null || true
-                """,
-                """
-                docker rm -f "${TEST_CONTAINER}" >nul 2>&1 || ver >nul
-                """
+                'docker rm -f "${TEST_CONTAINER}" 2>/dev/null || true',
+                'docker rm -f "%TEST_CONTAINER%" >nul 2>&1 || ver >nul'
             )
             echo 'Jenkins pipeline cleanup completed.'
         }
