@@ -17,12 +17,10 @@ on:
       - 'docs/css/**'
       - 'docs/js/**'
       - '.github/workflows/docker-ci.yml'
-
   pull_request:
     branches:
       - main
       - develop
-
   workflow_dispatch:
 
 permissions:
@@ -33,28 +31,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-
   docker-ci:
-
     name: Docker Build and Testing
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 30
 
     steps:
-
       # =====================================
       # Step 1: Checkout source code
       # =====================================
-
       - name: Checkout Repository
         uses: actions/checkout@v4
 
       # =====================================
       # Step 2: Verify project files
       # =====================================
-
       - name: Validate Project Files
         run: |
           set -eu
@@ -77,7 +68,6 @@ jobs:
       # =====================================
       # Step 3: Setup Docker
       # =====================================
-
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -95,7 +85,6 @@ jobs:
       # =====================================
       # Step 4: Build testing image
       # =====================================
-
       - name: Build Testing Image
         uses: docker/build-push-action@v6
         with:
@@ -111,7 +100,6 @@ jobs:
       # =====================================
       # Step 5: Python validation
       # =====================================
-
       - name: Verify Python Version
         run: |
           docker run --rm \
@@ -139,7 +127,6 @@ jobs:
       # =====================================
       # Step 6: Playwright browser smoke test
       # =====================================
-
       - name: Test Playwright Chromium
         run: |
           docker run --rm -i \
@@ -168,7 +155,6 @@ jobs:
       # =====================================
       # Step 7: Validate JSON
       # =====================================
-
       - name: Validate JSON Report
         run: |
           docker run --rm \
@@ -182,7 +168,6 @@ jobs:
       # =====================================
       # Step 8: Build dashboard image
       # =====================================
-
       - name: Build Dashboard Image
         uses: docker/build-push-action@v6
         with:
@@ -198,7 +183,6 @@ jobs:
       # =====================================
       # Step 9: Start and test dashboard
       # =====================================
-
       - name: Start Dashboard Container
         run: |
           docker run -d \
@@ -269,18 +253,18 @@ jobs:
       # =====================================
       # Step 10: Upload artifacts
       # =====================================
-
       - name: Upload Dashboard Report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: docker-dashboard-report
           path: dashboard-report.json
+          if-no-files-found: ignore
           retention-days: 15
 
       # =====================================
       # Step 11: Cleanup
       # =====================================
-
       - name: Display Container Logs
         if: always()
         run: |
@@ -298,7 +282,6 @@ jobs:
       # =====================================
       # Step 12: Build summary
       # =====================================
-
       - name: Docker CI Summary
         if: success()
         run: |
