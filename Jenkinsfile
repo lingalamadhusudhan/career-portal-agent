@@ -1,4 +1,4 @@
-def runCmd(String unixCmd, String winCmd = '') {
+ def runCmd(String unixCmd, String winCmd = '') {
     if (isUnix()) {
         sh unixCmd
     } else {
@@ -54,14 +54,19 @@ pipeline {
                     git --version
                     docker --version
                     docker info > /dev/null
-                    python3 --version || python --version
+                    (python3 --version || python --version)
                     ''',
                     '''
                     echo Running on Windows
                     git --version
                     docker --version
                     docker info >nul
-                    python --version
+                    where python >nul 2>&1 && python --version || (
+                        where py >nul 2>&1 && py -3 --version || (
+                            echo ERROR: Neither python nor py launcher found on Windows PATH.
+                            exit /b 1
+                        )
+                    )
                     '''
                 )
             }
@@ -87,7 +92,7 @@ pipeline {
         stage('4. Build Testing Image') {
             steps {
                 runCmd(
-                    """docker build -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" . """,
+                    """docker build -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" .""",
                     """docker build -t "${TEST_IMAGE}:${IMAGE_TAG}" -t "${TEST_IMAGE}:latest" ."""
                 )
             }
@@ -96,7 +101,7 @@ pipeline {
         stage('5. Validate Python Code') {
             steps {
                 runCmd(
-                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q . """,
+                    """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q .""",
                     """docker run --rm "${TEST_IMAGE}:${IMAGE_TAG}" python -m compileall -q ."""
                 )
             }
@@ -121,10 +126,10 @@ pipeline {
             steps {
                 runCmd(
                     """
-                    python3 -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm -v "${WORKSPACE}/${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """,
                     """
-                    python -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm -v "%WORKSPACE%\\${REPORTS_DIR}:/app/${REPORTS_DIR}" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=glob.glob('${REPORTS_DIR}/*.json'); print('Found JSON files:', files); [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """
                 )
             }
@@ -159,19 +164,20 @@ pipeline {
                         docker run -d --name "${TEST_CONTAINER}" -p 8080:8080 "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
                         sleep 5
                         docker ps --filter "name=${TEST_CONTAINER}"
-                        docker logs "${TEST_CONTAINER}"
+                        docker logs "${TEST_CONTAINER}" || true
                     else
                         echo "Dashboard image not built, skipping container smoke test."
                     fi
                     """,
                     """
-                    docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" >nul 2>&1 && (
+                    docker inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" >nul 2>&1
+                    if errorlevel 1 (
+                        echo Dashboard image not built, skipping container smoke test.
+                    ) else (
                         docker run -d --name "${TEST_CONTAINER}" -p 8080:8080 "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
                         timeout /t 5 /nobreak >nul
                         docker ps --filter "name=${TEST_CONTAINER}"
                         docker logs "${TEST_CONTAINER}"
-                    ) || (
-                        echo Dashboard image not built, skipping container smoke test.
                     )
                     """
                 )
@@ -189,8 +195,8 @@ pipeline {
                     passwordVariable: 'DOCKER_PASSWORD'
                 )]) {
                     runCmd(
-                        """
-                        echo "\$DOCKER_PASSWORD" | docker login -u "\$DOCKER_USERNAME" --password-stdin
+                        '''
+                        printf '%s' "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin
                         docker push "${TEST_IMAGE}:${IMAGE_TAG}"
                         docker push "${TEST_IMAGE}:latest"
                         if docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" > /dev/null 2>&1; then
@@ -198,17 +204,19 @@ pipeline {
                             docker push "${DASHBOARD_IMAGE}:latest"
                         fi
                         docker logout
-                        """,
-                        """
-                        echo %DOCKER_PASSWORD% | docker login -u %DOCKER_USERNAME% --password-stdin
-                        docker push "${TEST_IMAGE}:${IMAGE_TAG}"
-                        docker push "${TEST_IMAGE}:latest"
-                        docker image inspect "${DASHBOARD_IMAGE}:${IMAGE_TAG}" >nul 2>&1 && (
-                            docker push "${DASHBOARD_IMAGE}:${IMAGE_TAG}"
-                            docker push "${DASHBOARD_IMAGE}:latest"
+                        ''',
+                        '''
+                        powershell -NoProfile -Command "$env:DOCKER_PASSWORD | docker login -u $env:DOCKER_USERNAME --password-stdin"
+                        if errorlevel 1 exit /b 1
+                        docker push "%TEST_IMAGE%:%IMAGE_TAG%"
+                        docker push "%TEST_IMAGE%:latest"
+                        docker inspect "%DASHBOARD_IMAGE%:%IMAGE_TAG%" >nul 2>&1
+                        if not errorlevel 1 (
+                            docker push "%DASHBOARD_IMAGE%:%IMAGE_TAG%"
+                            docker push "%DASHBOARD_IMAGE%:latest"
                         )
                         docker logout
-                        """
+                        '''
                     )
                 }
             }
