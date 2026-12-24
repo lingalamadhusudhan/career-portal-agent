@@ -17,13 +17,14 @@ pipeline {
 
     environment {
         REPO_URL          = 'https://github.com/lingalamadhusudhan/career-portal-agent.git'
-        GIT_CRED_ID       = 'github-credentials'
-        DOCKER_CRED_ID    = 'dockerhub-credentials'
-        DOCKER_USER       = 'madhu58'
+        DOCKER_CRED_ID    = 'dockerhub-creds'
+        DOCKER_USER       = 'vikasgajjela'
         TEST_IMAGE        = "${DOCKER_USER}/career-portal-agent-test"
         DASHBOARD_IMAGE   = "${DOCKER_USER}/career-portal-dashboard"
         IMAGE_TAG         = "${BUILD_NUMBER}"
         TEST_CONTAINER    = "career-portal-dash-test-${BUILD_NUMBER}"
+        LIVE_CONTAINER    = "career-portal-dashboard-live"
+        LIVE_URL          = 'http://localhost:8000'
         REPORTS_DIR       = 'docs/reports'
     }
 
@@ -35,8 +36,7 @@ pipeline {
                     $class: 'GitSCM',
                     branches: [[name: '*/main']],
                     userRemoteConfigs: [[
-                        url: "${REPO_URL}",
-                        credentialsId: "${GIT_CRED_ID}"
+                        url: "${REPO_URL}"
                     ]]
                 ])
                 runCmd('git log -1 --oneline', 'git log -1 --oneline')
@@ -128,7 +128,7 @@ pipeline {
                 runCmd(
                     """
                     mkdir -p "${REPORTS_DIR}"
-                    docker run --rm -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    docker run --rm --user 0 -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
                     """,
                     '''
                     @echo off
@@ -218,9 +218,6 @@ pipeline {
         }
 
         stage('10. Publish Docker Hub Images') {
-            when {
-                branch 'main'
-            }
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: "${DOCKER_CRED_ID}",
@@ -259,6 +256,32 @@ pipeline {
                 }
             }
         }
+
+        stage('11. Deploy & Open Live Page') {
+            steps {
+                runCmd(
+                    '''
+                    docker rm -f "${LIVE_CONTAINER}" >/dev/null 2>&1 || true
+                    docker run -d --name "${LIVE_CONTAINER}" -p 8000:8000 "${DASHBOARD_IMAGE}:latest"
+                    echo "Waiting for live dashboard at ${LIVE_URL}..."
+                    for i in $(seq 1 12); do
+                        if curl -fsSL "${LIVE_URL}/schedule_report.json" >/dev/null 2>&1; then
+                            echo "Live dashboard is up: ${LIVE_URL}"
+                            break
+                        fi
+                        sleep 2
+                    done
+                    /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -Command "Start-Process '${LIVE_URL}'" || true
+                    ''',
+                    '''
+                    docker rm -f "%LIVE_CONTAINER%" >nul 2>&1 || ver >nul
+                    docker run -d --name "%LIVE_CONTAINER%" -p 8000:8000 "%DASHBOARD_IMAGE%:latest"
+                    timeout /t 4 /nobreak >nul
+                    powershell -NoProfile -Command "Start-Process '%LIVE_URL%'"
+                    '''
+                )
+            }
+        }
     }
 
     post {
@@ -277,7 +300,7 @@ pipeline {
             echo 'Jenkins pipeline cleanup completed.'
         }
         success {
-            echo 'Career Portal Jenkins Pipeline: SUCCESS'
+            echo "Career Portal Jenkins Pipeline: SUCCESS — Live page: ${LIVE_URL}"
         }
         failure {
             echo 'Career Portal Jenkins Pipeline: FAILED'

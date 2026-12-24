@@ -36,7 +36,8 @@ ENV PATH="/opt/venv/bin:${PATH}" \
 COPY --from=builder /opt/venv /opt/venv
 
 # Install Chromium and required Linux libraries
-RUN apt-get update \
+RUN mkdir -p /opt/browsers \
+    && apt-get update \
     && apt-get install -y --no-install-recommends \
        libatomic1 \
        tzdata \
