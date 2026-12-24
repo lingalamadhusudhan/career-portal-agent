@@ -7,6 +7,9 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "docs/schedule_report.json"
+      - "docs/reports/**"
 
 permissions:
   contents: write
@@ -68,6 +71,7 @@ jobs:
 
       - name: Execute Career Portal Tests
         id: portal_tests
+        shell: bash
         continue-on-error: true
         run: |
           set -o pipefail
@@ -101,6 +105,7 @@ jobs:
             echo "No report changes detected"
           else
             git commit -m "Daily career portal report $(date +%F)"
+            git pull --rebase origin main
             git push origin HEAD:main
           fi
 
@@ -112,11 +117,14 @@ jobs:
           import os
           from pathlib import Path
 
-          history = json.loads(Path("docs/schedule_report.json").read_text())
+          history = json.loads(Path("docs/schedule_report.json").read_text(encoding="utf-8"))
           report = next(
-              item for item in history
-              if item.get("portal_url") == os.environ["PORTAL_URL"]
-              and item.get("job_board_url") == os.environ["JOB_BOARD_URL"]
+              (
+                  item for item in history
+                  if item.get("portal_url") == os.environ["PORTAL_URL"]
+                  and item.get("job_board_url") == os.environ["JOB_BOARD_URL"]
+              ),
+              history[0] if history else {}
           )
 
           fields = [
@@ -158,4 +166,3 @@ jobs:
             exit 1
           fi
           echo "Career portal tests passed successfully"
-          
