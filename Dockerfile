@@ -36,7 +36,6 @@ ENV PATH="/opt/venv/bin:${PATH}" \
 COPY --from=builder /opt/venv /opt/venv
 
 # Install Chromium and required Linux libraries
-
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libatomic1 \
@@ -45,7 +44,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root application user
-
 RUN groupadd --gid 10001 appgroup \
     && useradd \
        --uid 10001 \
@@ -54,13 +52,9 @@ RUN groupadd --gid 10001 appgroup \
        appuser
 
 # Copy application files
-
 COPY --chown=appuser:appgroup agent/ /app/agent/
-
 COPY --chown=appuser:appgroup docs/ /app/docs/
-
-COPY --chown=appuser:appgroup \
-    docker/entrypoint.sh /app/entrypoint.sh
+COPY --chown=appuser:appgroup docker/entrypoint.sh /app/entrypoint.sh
 
 RUN mkdir -p /app/docs/reports \
     && chown -R appuser:appgroup /app \
@@ -114,5 +108,4 @@ HEALTHCHECK --interval=30s \
     --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/schedule_report.json', timeout=3)" || exit 1
 
-CMD ["python", "-m", "http.server", "8000", \
-     "--bind", "0.0.0.0", "--directory", "/app/docs"]
+CMD ["python", "-m", "http.server", "8000", "--bind", "0.0.0.0", "--directory", "/app/docs"]
