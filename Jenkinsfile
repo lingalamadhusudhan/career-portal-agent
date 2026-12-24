@@ -54,7 +54,7 @@ pipeline {
                     git --version
                     docker --version
                     docker info > /dev/null
-                    (python3 --version || python --version)
+                    (python3 --version || python --version || echo "WARN: Host Python not found; using Docker.")
                     ''',
                     '''
                     echo Running on Windows
@@ -63,8 +63,7 @@ pipeline {
                     docker info >nul
                     where python >nul 2>&1 && python --version || (
                         where py >nul 2>&1 && py -3 --version || (
-                            echo ERROR: Neither python nor py launcher found on Windows PATH.
-                            exit /b 1
+                            echo WARN: Host Python/py not found on Windows PATH; continuing with Docker.
                         )
                     )
                     '''
