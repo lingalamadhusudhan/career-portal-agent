@@ -13,29 +13,26 @@ on:
       - "docs/css/**"
       - "docs/js/**"
       - ".github/workflows/**"
-
   pull_request:
     branches:
       - main
       - develop
-
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-
   validate:
-
     name: Validate Project Source
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 10
 
     steps:
-
       - name: Checkout Source Code
         uses: actions/checkout@v4
 
@@ -59,7 +56,8 @@ jobs:
             agent/validate_report.py
 
       - name: Check Python Imports
-        working-directory: agent
+        env:
+          PYTHONPATH: agent
         run: |
           python -c "import config; import test_agent; import validate_report"
 
@@ -74,8 +72,8 @@ jobs:
 
       - name: Validate JSON History
         run: |
-          python -m json.tool \
-            docs/schedule_report.json > /dev/null
+          test -s docs/schedule_report.json
+          python -m json.tool docs/schedule_report.json > /dev/null
 
       - name: Validate Project Files
         run: |
@@ -89,6 +87,7 @@ jobs:
 
       - name: CI Summary
         run: |
-          echo "## Career Portal CI" >> "$GITHUB_STEP_SUMMARY"
-          echo "Source validation completed successfully." >> "$GITHUB_STEP_SUMMARY"
-
+          {
+            echo "## Career Portal CI"
+            echo "Source validation completed successfully."
+          } >> "$GITHUB_STEP_SUMMARY"
