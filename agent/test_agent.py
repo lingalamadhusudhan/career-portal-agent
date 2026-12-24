@@ -1,4 +1,6 @@
 import json
+import os
+import shutil
 import sys
 import time
 
@@ -455,20 +457,29 @@ class CareerPortalAgent:
             exist_ok=True
         )
 
-        temporary_file = path.with_suffix(".tmp")
+        payload = json.dumps(
+            data,
+            indent=4,
+            ensure_ascii=False
+        )
+
+        temporary_file = path.with_name(
+            f"{path.name}.{os.getpid()}.tmp"
+        )
 
         temporary_file.write_text(
-
-            json.dumps(
-                data,
-                indent=4,
-                ensure_ascii=False
-            ),
-
+            payload,
             encoding="utf-8"
         )
 
-        temporary_file.replace(path)
+        try:
+            temporary_file.replace(path)
+        except OSError:
+            try:
+                shutil.copyfile(temporary_file, path)
+            finally:
+                if temporary_file.exists():
+                    temporary_file.unlink()
 
     # ------------------------------------
     # Generate date-wise JSON report
