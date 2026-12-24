@@ -155,10 +155,10 @@ pipeline {
             steps {
                 runCmd(
                     """
-                    docker run --rm -w /app -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('docs/reports/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm --user 0 -w /app -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('docs/reports/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """,
                     """
-                    docker run --rm -w /app -v "%WORKSPACE%\\docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('docs/reports/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
+                    docker run --rm --user 0 -w /app -v "%WORKSPACE%\\docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}" python -c "import glob, json, sys; files=sorted(glob.glob('docs/reports/*.json')); print('Found JSON files:', files); sys.exit(1) if not files else None; [json.load(open(f, encoding='utf-8')) for f in files]; print('All JSON reports valid.')"
                     """
                 )
             }
