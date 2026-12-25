@@ -128,23 +128,21 @@ pipeline {
                 runCmd(
                     """
                     mkdir -p "${REPORTS_DIR}"
-                    docker run --rm --user 0 -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
+                    docker run --rm --user 0 --shm-size=1g -v "${WORKSPACE}/docs:/app/docs" "${TEST_IMAGE}:${IMAGE_TAG}"
                     """,
                     '''
                     @echo off
                     if exist "docs_stage" rmdir /s /q "docs_stage"
-                    xcopy /E /I /Q "docs" "docs_stage" >nul
-                    if not exist "docs_stage\\reports" mkdir "docs_stage\\reports"
-                    docker run --rm --user 0 -v "%WORKSPACE%\\docs_stage:/app/docs" "%TEST_IMAGE%:%IMAGE_TAG%"
-                    if errorlevel 1 exit /b 1
                     if not exist "docs" mkdir "docs"
+                    xcopy /E /I /Q /Y "docs" "docs_stage" >nul
+                    if not exist "docs_stage\\reports" mkdir "docs_stage\\reports"
+                    docker run --rm --user 0 --shm-size=1g -v "%WORKSPACE%\\docs_stage:/app/docs" "%TEST_IMAGE%:%IMAGE_TAG%"
+                    if errorlevel 1 exit /b 1
                     if not exist "docs\\reports" mkdir "docs\\reports"
                     if exist "docs\\schedule_report.json" attrib -R -S -H "docs\\schedule_report.json" >nul 2>&1
                     if exist "docs\\schedule_report.json" del /F /Q "docs\\schedule_report.json" >nul 2>&1
-                    copy /Y "docs_stage\\schedule_report.json" "docs\\schedule_report.json" >nul
-                    if errorlevel 1 exit /b 1
-                    xcopy /E /I /Q /Y "docs_stage\\reports" "docs\\reports" >nul
-                    if errorlevel 1 exit /b 1
+                    if exist "docs_stage\\schedule_report.json" copy /Y "docs_stage\\schedule_report.json" "docs\\schedule_report.json" >nul
+                    if exist "docs_stage\\reports" xcopy /E /I /Q /Y "docs_stage\\reports" "docs\\reports" >nul
                     rmdir /s /q "docs_stage"
                     '''
                 )
