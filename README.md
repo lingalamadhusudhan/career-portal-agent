@@ -148,3 +148,62 @@ Under development.
 
 This is an independent QA automation project and does not
 claim official affiliation with Cloudflare.
+## GitHub Pages Deployment
+
+The career portal dashboard is hosted using GitHub Pages.
+
+### Deployment Workflow
+
+    .github/workflows/deploy-pages.yml
+
+### Deployment Stages
+
+1. Checkout latest source code and reports
+2. Validate HTML, CSS and JavaScript files
+3. Validate JSON reports
+4. Configure GitHub Pages
+5. Upload dashboard artifact
+6. Deploy live website
+7. Verify website availability
+
+### Automatic Deployment
+
+The deployment workflow runs after:
+
+- Changes to dashboard files on main
+- Completion of daily career portal testing
+- Manual workflow execution
+
+### Manual Deployment
+
+    gh workflow run deploy-pages.yml --ref main
+
+### Live Dashboard URL
+
+    https://YOUR-USERNAME.github.io/career-portal-agent/
+
+### Complete JSON Report
+
+    https://YOUR-USERNAME.github.io/career-portal-agent/schedule_report.json
+
+### Individual Daily Reports
+
+    https://YOUR-USERNAME.github.io/career-portal-agent/reports/YYYY-MM-DD.json
+
+### Daily Schedule
+
+Career portal testing runs at 09:00 AM IST.
+
+GitHub Pages publishes the latest committed JSON reports.
+
+The dashboard refreshes report data every 60 seconds.
+
+### Security
+
+Publish only approved public information.
+
+Private repository visibility does not automatically
+provide private website access.
+
+No confidential information or credentials should be
+included in the published docs directory.

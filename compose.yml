@@ -1,0 +1,90 @@
+name: career-portal-agent
+
+services:
+
+  # =====================================
+  # Career Portal Testing Agent
+  # =====================================
+
+  testing:
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: testing
+
+    image: career-portal-agent:testing
+
+    profiles:
+      - testing
+
+    environment:
+
+      PORTAL_URL: ${PORTAL_URL:-https://www.cloudflare.com/careers/}
+
+      JOB_BOARD_URL: ${JOB_BOARD_URL:-https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs}
+
+      TZ: Asia/Kolkata
+
+    volumes:
+      - ./docs:/app/docs
+
+    shm_size: "1gb"
+
+    init: true
+
+    restart: "no"
+
+    security_opt:
+      - no-new-privileges:true
+
+
+  # =====================================
+  # Career Portal Dashboard
+  # =====================================
+
+  dashboard:
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dashboard
+
+    image: career-portal-agent:dashboard
+
+    container_name: career-portal-dashboard
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      - ./docs:/app/docs:ro
+
+    restart: unless-stopped
+
+    init: true
+
+    read_only: true
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    healthcheck:
+
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/schedule_report.json', timeout=3)"
+
+      interval: 30s
+
+      timeout: 5s
+
+      retries: 3
+
+      start_period: 10s
+

@@ -1,0 +1,326 @@
+name: Career Portal Docker CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+      - 'bugfix/**'
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yml'
+      - 'docker/**'
+      - 'agent/**'
+      - 'docs/index.html'
+      - 'docs/css/**'
+      - 'docs/js/**'
+      - '.github/workflows/docker-ci.yml'
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  docker-ci:
+
+    name: Docker Build and Testing
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    steps:
+
+      # =====================================
+      # Step 1: Checkout source code
+      # =====================================
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+
+      # =====================================
+      # Step 2: Verify project files
+      # =====================================
+
+      - name: Validate Project Files
+        run: |
+          set -eu
+
+          for file in \
+            Dockerfile \
+            compose.yml \
+            docker/entrypoint.sh \
+            agent/requirements.txt \
+            agent/config.py \
+            agent/test_agent.py \
+            agent/validate_report.py \
+            docs/index.html \
+            docs/schedule_report.json
+          do
+            test -s "$file"
+            echo "[PASS] $file"
+          done
+
+
+      # =====================================
+      # Step 3: Setup Docker
+      # =====================================
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Verify Docker Environment
+        run: |
+          docker --version
+          docker compose version
+          docker info
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose config --quiet
+          docker compose --profile testing config --services
+
+
+      # =====================================
+      # Step 4: Build testing image
+      # =====================================
+
+      - name: Build Testing Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          target: testing
+          load: true
+          push: false
+          tags: career-portal-agent:testing
+          cache-from: type=gha,scope=testing
+          cache-to: type=gha,mode=max,scope=testing
+
+
+      # =====================================
+      # Step 5: Python validation
+      # =====================================
+
+      - name: Verify Python Version
+        run: |
+          docker run --rm \
+            --entrypoint python \
+            career-portal-agent:testing \
+            --version
+
+      - name: Validate Python Source Code
+        run: |
+          docker run --rm \
+            --entrypoint python \
+            career-portal-agent:testing \
+            -m py_compile \
+            agent/config.py \
+            agent/test_agent.py \
+            agent/validate_report.py
+
+      - name: Verify Python Dependencies
+        run: |
+          docker run --rm \
+            --entrypoint python \
+            career-portal-agent:testing \
+            -c "import requests; import playwright; print('Dependencies: PASS')"
+
+
+      # =====================================
+      # Step 6: Playwright browser smoke test
+      # =====================================
+
+      - name: Test Playwright Chromium
+        run: |
+          docker run --rm -i \
+            --shm-size=1g \
+            --entrypoint python \
+            career-portal-agent:testing - <<'PY'
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+
+              page = browser.new_page()
+
+              page.set_content(
+                  "<title>Career Portal Docker CI</title>"
+              )
+
+              assert page.title() == "Career Portal Docker CI"
+
+              print("Chromium browser launched successfully")
+              print("Playwright browser test: PASS")
+
+              browser.close()
+          PY
+
+
+      # =====================================
+      # Step 7: Validate JSON
+      # =====================================
+
+      - name: Validate JSON Report
+        run: |
+          docker run --rm \
+            --entrypoint python \
+            career-portal-agent:testing \
+            -m json.tool \
+            docs/schedule_report.json > /dev/null
+
+          echo "JSON validation: PASS"
+
+
+      # =====================================
+      # Step 8: Build dashboard image
+      # =====================================
+
+      - name: Build Dashboard Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          target: dashboard
+          load: true
+          push: false
+          tags: career-portal-agent:dashboard
+          cache-from: type=gha,scope=dashboard
+          cache-to: type=gha,mode=max,scope=dashboard
+
+
+            # =====================================
+      # Step 9: Start and test dashboard
+      # =====================================
+
+      - name: Start Dashboard Container
+        run: |
+          docker run -d \
+            --name career-dashboard-ci \
+            -p 127.0.0.1:8000:8000 \
+            career-portal-agent:dashboard
+
+          docker ps -a
+
+      - name: Wait for Dashboard Readiness
+        run: |
+          for attempt in $(seq 1 30)
+          do
+            echo "Dashboard readiness attempt $attempt"
+
+            if curl --fail --silent --show-error \
+              --connect-timeout 2 \
+              --max-time 5 \
+              http://127.0.0.1:8000/ \
+              -o /dev/null
+            then
+              echo "Dashboard is ready"
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "ERROR: Dashboard did not become ready"
+
+          docker ps -a
+          docker logs career-dashboard-ci || true
+          docker inspect career-dashboard-ci || true
+
+          exit 1
+
+      - name: Test Dashboard HTTP Response
+        run: |
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --connect-timeout 5 \
+            --max-time 15 \
+            http://127.0.0.1:8000/ \
+            -o dashboard-index.html
+
+          test -s dashboard-index.html
+
+          echo "Dashboard HTTP test: PASS"
+
+      - name: Test Dashboard JSON Endpoint
+        run: |
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --connect-timeout 5 \
+            --max-time 15 \
+            http://127.0.0.1:8000/schedule_report.json \
+            -o dashboard-report.json
+
+          python3 -m json.tool dashboard-report.json \
+            > /dev/null
+
+          echo "Dashboard JSON endpoint: PASS"
+
+
+      # =====================================
+      # Step 10: Upload artifacts
+      # =====================================
+
+      - name: Upload Dashboard Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-dashboard-report
+          path: dashboard-report.json
+          retention-days: 15
+
+
+      # =====================================
+      # Step 11: Cleanup
+      # =====================================
+
+      - name: Display Container Logs
+        if: always()
+        run: |
+          docker ps -a
+          docker logs career-dashboard-ci || true
+          docker inspect \
+            --format '{{json .State}}' \
+            career-dashboard-ci || true
+
+      - name: Cleanup Docker Container
+        if: always()
+        run: |
+          docker rm -f career-dashboard-ci || true
+
+
+      # =====================================
+      # Step 12: Build summary
+      # =====================================
+
+      - name: Docker CI Summary
+        if: success()
+        run: |
+          echo "## Career Portal Docker CI" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Component | Result |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Docker Compose | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Testing Image | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Python Validation | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Playwright Chromium | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| JSON Validation | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Dashboard Image | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Dashboard HTTP Test | PASS |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Dashboard JSON Test | PASS |" >> "$GITHUB_STEP_SUMMARY"
